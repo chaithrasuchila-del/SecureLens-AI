@@ -5,3 +5,4 @@ pymongo
 gunicorn
 markdown
 bleach
+reportlab
