@@ -1,0 +1,739 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>SecureLens AI - Code Scanner</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}?v=7">
+
+    <style>
+        /* ==============================
+           LOADING SCREEN
+        ============================== */
+
+        #loading-screen {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            background: #080f20;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 99999;
+            transition: opacity 0.6s ease,
+                        visibility 0.6s ease;
+        }
+
+        #loading-screen.hide {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .loading-logo {
+            font-size: 38px;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .loading-logo span {
+            color: #5146d8;
+        }
+
+        .loading-tagline {
+            color: #aebbd2;
+            margin-top: 12px;
+            text-align: center;
+        }
+
+        .loading-shield {
+            font-size: 55px;
+            margin: 30px 0 20px;
+            animation: shieldPulse 1.5s infinite;
+        }
+
+        .loading-spinner {
+            width: 48px;
+            height: 48px;
+            border: 4px solid #34415b;
+            border-top: 4px solid #5146d8;
+            border-radius: 50%;
+            animation: spin 0.9s linear infinite;
+        }
+
+        .loading-text {
+            margin-top: 22px;
+            color: #aebbd2;
+            font-size: 12px;
+            letter-spacing: 3px;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes shieldPulse {
+            50% {
+                transform: scale(1.15);
+            }
+        }
+
+
+        /* ==============================
+           HEADER AND NAVIGATION
+        ============================== */
+
+        header {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 5%;
+            z-index: 1000;
+        }
+
+        header h2 {
+            margin: 0;
+        }
+
+        .menu-toggle {
+            background: transparent;
+            color: white;
+            border: none;
+            font-size: 30px;
+            cursor: pointer;
+            padding: 5px 12px;
+        }
+
+        .nav-menu {
+            display: none;
+            position: absolute;
+            top: 100%;
+            right: 5%;
+            background: #18233b;
+            min-width: 220px;
+            padding: 12px;
+            border-radius: 10px;
+            flex-direction: column;
+            gap: 5px;
+            box-shadow: 0 5px 15px #0003;
+            z-index: 1001;
+        }
+
+        .nav-menu.active {
+            display: flex;
+        }
+
+        .nav-menu a {
+            color: white;
+            text-decoration: none;
+            padding: 12px;
+            border-radius: 6px;
+            transition: background 0.2s;
+        }
+
+        .nav-menu a:hover {
+            background: #5146d8;
+        }
+
+
+        /* ==============================
+           SCAN RESULTS
+        ============================== */
+
+        .ai-content {
+            line-height: 1.7;
+            overflow-wrap: anywhere;
+        }
+
+        .ai-content pre {
+            overflow-x: auto;
+            padding: 15px;
+            border-radius: 8px;
+            background: #18233b;
+            color: white;
+        }
+
+        .report-actions {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 25px;
+        }
+
+        .issue-card {
+            overflow-wrap: anywhere;
+        }
+
+        .issue-card pre {
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+
+
+        /* ==============================
+           RESPONSIVE DESIGN
+        ============================== */
+
+        @media (max-width: 600px) {
+
+            header {
+                padding: 15px 4%;
+            }
+
+            header h2 {
+                font-size: 20px;
+            }
+
+            .loading-logo {
+                font-size: 28px;
+            }
+
+            .report-actions {
+                flex-direction: column;
+            }
+
+            .report-actions .btn {
+                text-align: center;
+            }
+        }
+
+    </style>
+</head>
+
+<body>
+
+
+<!-- ==============================
+     LOADING SCREEN
+============================== -->
+
+<div id="loading-screen">
+
+    <div class="loading-logo">
+        ⬡ SecureLens <span>AI</span>
+    </div>
+
+    <p class="loading-tagline">
+        Scan Smart. Detect Threats. Code Secure.
+    </p>
+
+    <div class="loading-shield">
+        🛡️
+    </div>
+
+    <div class="loading-spinner"></div>
+
+    <p class="loading-text">
+        SECURING YOUR EXPERIENCE...
+    </p>
+
+</div>
+
+
+<!-- ==============================
+     HEADER
+============================== -->
+
+<header>
+
+    <h2>⬡ SecureLens <span>AI</span></h2>
+
+    <button class="menu-toggle"
+            id="menuToggle"
+            aria-label="Open navigation"
+            aria-expanded="false"
+            aria-controls="navMenu">
+
+        ☰
+
+    </button>
+
+    <nav class="nav-menu" id="navMenu">
+
+        <a href="/">Home</a>
+
+        <a href="/#scanner">Code Scanner</a>
+
+        <a href="/#features">Features</a>
+
+        <a href="{{ url_for('history_page') }}">
+            Scan History
+        </a>
+
+        {% if session.get('user_id') %}
+
+            <a href="{{ url_for('dashboard') }}">
+                Dashboard
+            </a>
+
+            <a href="{{ url_for('logout') }}">
+                Logout
+            </a>
+
+        {% else %}
+
+            <a href="{{ url_for('register') }}">
+                Register
+            </a>
+
+            <a href="{{ url_for('login') }}">
+                Login
+            </a>
+
+        {% endif %}
+
+    </nav>
+
+</header>
+
+
+<!-- ==============================
+     HERO SECTION
+============================== -->
+
+<main class="hero">
+
+    <div class="content">
+
+        <p class="tag">
+            AI-POWERED CODE SECURITY
+        </p>
+
+        <h1>
+            Scan Smart.<br>
+            Detect Threats.<br>
+            <span>Code Secure.</span>
+        </h1>
+
+        <p class="description">
+            Analyze your source code, identify potential vulnerabilities
+            and receive recommendations to improve application security.
+        </p>
+
+        <a href="#scanner" class="btn">
+            Start Security Scan →
+        </a>
+
+    </div>
+
+
+    <div class="security-card">
+
+        <div class="shield">
+            🛡️
+        </div>
+
+        <h2>Secure Your Code</h2>
+
+        <p>
+            Intelligent vulnerability detection
+        </p>
+
+        <div class="status">
+            ● SCANNER READY
+        </div>
+
+    </div>
+
+</main>
+
+
+<!-- ==============================
+     CODE SCANNER
+============================== -->
+
+<section id="scanner">
+
+    <h2>Code Vulnerability Scanner</h2>
+
+    <p class="section-description">
+        Upload your Python or JavaScript file to analyze its security.
+    </p>
+
+
+    <form action="{{ url_for('scan') }}"
+          method="POST"
+          enctype="multipart/form-data"
+          class="upload-box">
+
+        <div class="upload-icon">
+            ⇧
+        </div>
+
+        <h3>Upload Your Source Code</h3>
+
+        <p>Supported formats: .py and .js</p>
+
+        <p>Maximum file size: 2 MB</p>
+
+        <input type="file"
+               name="code_file"
+               accept=".py,.js"
+               required>
+
+        <button type="submit" class="scan-btn">
+            Scan My Code
+        </button>
+
+    </form>
+
+
+    {% if error %}
+
+        <div class="error">
+            {{ error }}
+        </div>
+
+    {% endif %}
+
+
+    <!-- ==============================
+         SCAN RESULTS
+    ============================== -->
+
+    {% if scanned %}
+
+    <div class="results">
+
+        <h2>Security Scan Results</h2>
+
+        <p>
+            File scanned:
+            <strong>{{ filename }}</strong>
+        </p>
+
+
+        <!-- SEVERITY SUMMARY -->
+
+        <div class="summary">
+
+            <div class="summary-card critical">
+                <h3>{{ summary.Critical }}</h3>
+                <p>Critical</p>
+            </div>
+
+            <div class="summary-card high">
+                <h3>{{ summary.High }}</h3>
+                <p>High</p>
+            </div>
+
+            <div class="summary-card medium">
+                <h3>{{ summary.Medium }}</h3>
+                <p>Medium</p>
+            </div>
+
+            <div class="summary-card low">
+                <h3>{{ summary.Low }}</h3>
+                <p>Low</p>
+            </div>
+
+        </div>
+
+
+        <!-- VULNERABILITY DETAILS -->
+
+        {% if vulnerabilities %}
+
+            {% for issue in vulnerabilities %}
+
+            <div class="issue-card">
+
+                <div class="issue-heading">
+
+                    <h3>{{ issue.name }}</h3>
+
+                    <span class="severity {{ issue.severity|lower }}">
+                        {{ issue.severity }}
+                    </span>
+
+                </div>
+
+                <p>
+                    <strong>Line:</strong>
+                    {{ issue.line }}
+                </p>
+
+                <p>
+                    <strong>Detected code:</strong>
+                </p>
+
+                <pre>{{ issue.code }}</pre>
+
+
+                <p>
+                    <strong>Rule-Based Explanation:</strong>
+                </p>
+
+                <p>
+                    {{ issue.description }}
+                </p>
+
+
+                <!-- GEMINI AI ANALYSIS -->
+
+                <div class="ai-explanation">
+
+                    <h3>
+                        🤖 Gemini AI Security Analysis
+                    </h3>
+
+                    <div class="ai-content">
+                        {{ issue.ai_explanation | markdown | safe }}
+                    </div>
+
+                </div>
+
+
+                <p>
+                    <strong>Suggested fix:</strong>
+                </p>
+
+                <p class="recommendation">
+                    {{ issue.recommendation }}
+                </p>
+
+            </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <div class="success">
+                ✓ No issues were detected by the current security rules.
+            </div>
+
+        {% endif %}
+
+
+        <!-- DISCLAIMER -->
+
+        <p class="disclaimer">
+
+            Results are based on pattern-based static analysis.
+            They do not guarantee that the code is free from vulnerabilities.
+
+        </p>
+
+
+        <!-- REPORT DOWNLOAD -->
+
+        <div class="report-actions">
+
+            <a href="{{ url_for('download_report', report_id=report_id) }}"
+               class="btn">
+
+                📄 Download PDF Report
+
+            </a>
+
+            <a href="{{ url_for('home') }}#scanner"
+               class="btn">
+
+                Scan Another File
+
+            </a>
+
+        </div>
+
+    </div>
+
+    {% endif %}
+
+</section>
+
+
+<!-- ==============================
+     FEATURES SECTION
+============================== -->
+
+<section id="features">
+
+    <h2>Our Security Features</h2>
+
+    <div class="cards">
+
+        <div class="card">
+
+            <h3>Code Scanning</h3>
+
+            <p>
+                Analyze Python and JavaScript source files.
+            </p>
+
+        </div>
+
+
+        <div class="card">
+
+            <h3>Threat Detection</h3>
+
+            <p>
+                Identify potentially unsafe coding patterns.
+            </p>
+
+        </div>
+
+
+        <div class="card">
+
+            <h3>Security Analysis</h3>
+
+            <p>
+                Display issue severity and affected line numbers.
+            </p>
+
+        </div>
+
+
+        <div class="card">
+
+            <h3>Fix Suggestions</h3>
+
+            <p>
+                Receive recommendations for improving code security.
+            </p>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- ==============================
+     FOOTER
+============================== -->
+
+<footer>
+
+    <h3>SecureLens AI</h3>
+
+    <p>
+        Scan Smart. Detect Threats. Code Secure.
+    </p>
+
+    <p>
+        © 2026 SecureLens AI
+    </p>
+
+</footer>
+
+
+<!-- ==============================
+     JAVASCRIPT
+============================== -->
+
+<script>
+
+    // HAMBURGER MENU
+
+    const menuToggle = document.getElementById("menuToggle");
+
+    const navMenu = document.getElementById("navMenu");
+
+
+    menuToggle.addEventListener("click", function () {
+
+        navMenu.classList.toggle("active");
+
+        const isOpen = navMenu.classList.contains("active");
+
+        menuToggle.textContent = isOpen ? "✕" : "☰";
+
+        menuToggle.setAttribute("aria-expanded", isOpen);
+
+        menuToggle.setAttribute(
+            "aria-label",
+            isOpen ? "Close navigation" : "Open navigation"
+        );
+
+    });
+
+
+    // CLOSE MENU AFTER CLICKING A LINK
+
+    navMenu.querySelectorAll("a").forEach(link => {
+
+        link.addEventListener("click", function () {
+
+            navMenu.classList.remove("active");
+
+            menuToggle.textContent = "☰";
+
+            menuToggle.setAttribute("aria-expanded", "false");
+
+        });
+
+    });
+
+
+    // CLOSE MENU WHEN CLICKING OUTSIDE
+
+    document.addEventListener("click", function(event) {
+
+        if (!menuToggle.contains(event.target) &&
+            !navMenu.contains(event.target)) {
+
+            navMenu.classList.remove("active");
+
+            menuToggle.textContent = "☰";
+
+            menuToggle.setAttribute("aria-expanded", "false");
+
+        }
+
+    });
+
+
+    // LOADING SCREEN
+
+    window.addEventListener("load", function () {
+
+        const loader = document.getElementById("loading-screen");
+
+        if (loader) {
+
+            setTimeout(function () {
+
+                loader.classList.add("hide");
+
+                setTimeout(function () {
+
+                    loader.remove();
+
+                }, 650);
+
+            }, 700);
+
+        }
+
+    });
+
+
+// SECURELENS AI LOADING SCREEN
+
+window.addEventListener("load", function () {
+    const loadingScreen = document.getElementById("loading-screen");
+
+    if (loadingScreen) {
+        setTimeout(function () {
+            loadingScreen.classList.add("hide");
+        }, 1800);
+    }
+});
+
+</script>
+
+
+</body>
+</html>

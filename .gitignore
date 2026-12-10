@@ -1,0 +1,9 @@
+
+venv/
+__pycache__/
+*.pyc
+.env
+securelens.db
+scan_history.json
+reports/
+uploads/

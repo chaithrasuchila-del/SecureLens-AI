@@ -1,0 +1,194 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scan History | SecureLens AI</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f5fa;
+            margin: 0;
+            padding: 30px;
+            color: #211b35;
+        }
+
+        .container {
+            max-width: 950px;
+            margin: auto;
+        }
+
+        h1 {
+            color: #351b5b;
+        }
+
+        .back {
+            color: #6841b5;
+            text-decoration: none;
+        }
+
+        .scan-card {
+            background: white;
+            padding: 25px;
+            margin: 22px 0;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #00000010;
+        }
+
+        .scan-card h3 {
+            color: #351b5b;
+        }
+
+        .summary {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .summary-item {
+            background: #f4f0fa;
+            padding: 12px 18px;
+            border-radius: 8px;
+        }
+
+        .issue {
+            border-left: 4px solid #6841b5;
+            background: #faf9fc;
+            padding: 15px;
+            margin-top: 15px;
+            border-radius: 7px;
+        }
+
+        .critical { color: #d00000; }
+        .high { color: #e87500; }
+        .medium { color: #b58a00; }
+        .low { color: #23834b; }
+
+        pre {
+            background: #211b35;
+            color: white;
+            padding: 12px;
+            border-radius: 6px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+
+        .ai {
+            background: #f0eafa;
+            padding: 14px;
+            border-radius: 8px;
+            margin-top: 12px;
+            white-space: pre-wrap;
+            line-height: 1.6;
+        }
+
+        .empty {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <h1>⬡ SecureLens AI</h1>
+    <h2>Scan History</h2>
+
+    <a class="back" href="/">← Back to Home</a>
+
+    {% if history %}
+
+        {% for scan in history %}
+
+        <div class="scan-card">
+
+            <h3>{{ scan.filename }}</h3>
+
+            <p><b>Date:</b> {{ scan.date }}</p>
+
+            <p>
+                <b>Total Vulnerabilities:</b>
+                {{ scan.total_vulnerabilities }}
+            </p>
+
+            <h4>Security Summary</h4>
+
+            <div class="summary">
+                {% for severity, count in scan.summary.items() %}
+                <div class="summary-item">
+                    <b>{{ severity }}:</b> {{ count }}
+                </div>
+                {% endfor %}
+            </div>
+
+            <h4>Vulnerability Details</h4>
+
+            {% if scan.vulnerabilities %}
+
+                {% for issue in scan.vulnerabilities %}
+
+                <div class="issue">
+
+                    <h3>{{ issue.name }}</h3>
+
+                    <p>
+                        <b>Severity:</b>
+                        <span class="{{ issue.severity|lower }}">
+                            {{ issue.severity }}
+                        </span>
+                    </p>
+
+                    <p><b>Line:</b> {{ issue.line }}</p>
+
+                    <p><b>Detected Code:</b></p>
+
+                    <pre>{{ issue.code }}</pre>
+
+                    <p><b>Explanation:</b></p>
+                    <p>{{ issue.description }}</p>
+
+                    <p><b>Suggested Fix:</b></p>
+                    <p>{{ issue.recommendation }}</p>
+
+                    {% if issue.ai_explanation %}
+                    <h4>Gemini AI Security Analysis</h4>
+
+                    <div class="ai">{{ issue.ai_explanation }}</div>
+                    {% endif %}
+
+                </div>
+
+                {% endfor %}
+
+            {% else %}
+
+                <p class="low">
+                    ✓ No vulnerabilities detected.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <div class="empty">
+            <h3>No scan history found.</h3>
+            <p>Scan a file to see your history here.</p>
+        </div>
+
+    {% endif %}
+
+</div>
+</body>
+</html>
